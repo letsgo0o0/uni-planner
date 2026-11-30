@@ -12,6 +12,8 @@ import java.util.ArrayList;
 // 과목 데이터를 파일에 저장하고 불러오는 클래스
 public class FileManager {
     public static final String COURSE_FILE = "courses.csv"; // 과목 데이터 파일
+    public static final String REQUIREMENT_FILE = "requirement.txt"; // 졸업 요건 파일
+    private static final String REQUIREMENT_HEADER = "총학점,전공학점,교양학점";
     private static final String HEADER = "학기,구분,과목명,학점,세부구분,성적,수업시간"; // 파일 첫 줄
     private static final String ENCODING = "UTF-8"; // 어느 컴퓨터에서 열어도 한글이 깨지지 않도록 지정
 
@@ -78,6 +80,49 @@ public class FileManager {
             return count;
         } catch (IOException e) { // 파일을 읽을 수 없음
             return -1;
+        }
+    }
+
+    // 졸업 요건 파일이 있는지 검사
+    public boolean requirementFileExists() {
+        File file = new File(REQUIREMENT_FILE);
+        return file.exists();
+    }
+
+    // 졸업 요건 저장. 성공하면 true
+    public boolean saveRequirement(GraduationRequirement requirement) {
+        try {
+            OutputStreamWriter out = new OutputStreamWriter(new FileOutputStream(REQUIREMENT_FILE), ENCODING);
+            out.write(REQUIREMENT_HEADER + "\n");
+            out.write(requirement.toFileString() + "\n");
+            out.close();
+            return true;
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    // 졸업 요건 불러오기. 파일이 없거나 형식이 틀리면 null
+    public GraduationRequirement loadRequirement() {
+        File file = new File(REQUIREMENT_FILE);
+        if (!file.exists())
+            return null;
+        try {
+            BufferedReader in = new BufferedReader(
+                    new InputStreamReader(new FileInputStream(REQUIREMENT_FILE), ENCODING));
+            GraduationRequirement result = null;
+            String line;
+            while ((line = in.readLine()) != null) {
+                line = line.trim();
+                if (line.length() == 0 || line.equals(REQUIREMENT_HEADER))
+                    continue;
+                result = GraduationRequirement.parse(line); // 형식이 틀리면 null
+                break;
+            }
+            in.close();
+            return result;
+        } catch (IOException e) {
+            return null;
         }
     }
 
