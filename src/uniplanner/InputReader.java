@@ -7,7 +7,20 @@ import java.util.StringTokenizer;
 // 키보드 입력을 받고, 올바른 값이 들어올 때까지 다시 묻는 클래스
 // (입력 검사는 여기서, 메뉴와 기능 실행은 ConsoleUI에서 담당)
 public class InputReader {
-    private Scanner scanner = new Scanner(System.in);
+    private Scanner scanner = createScanner();
+
+    // 콘솔과 같은 문자 인코딩으로 키보드 입력을 읽는 Scanner 만들기
+    // JDK 18부터 기본 인코딩이 UTF-8로 바뀌어서, 윈도우 명령 프롬프트(MS949)에서 입력한 한글이 깨지는 문제를 막음
+    private static Scanner createScanner() {
+        String encoding = System.getProperty("stdout.encoding"); // 콘솔 출력 인코딩 (JDK 19 이상에서 제공)
+        if (encoding == null) // JDK 17 등: 기본 인코딩이 콘솔과 같으므로 그대로 사용
+            return new Scanner(System.in);
+        try {
+            return new Scanner(System.in, encoding);
+        } catch (IllegalArgumentException e) { // 지원하지 않는 인코딩 이름
+            return new Scanner(System.in);
+        }
+    }
 
     public void close() {
         scanner.close();
