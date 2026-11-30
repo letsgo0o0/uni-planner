@@ -22,7 +22,9 @@ public class ConsoleUI {
             switch (menu) {
                 case 1: addCourse(); break;
                 case 2: showCourses(); break;
-                case 3: case 4: case 5: case 6: case 7: case 8: case 9:
+                case 3: editCourse(); break;
+                case 4: deleteCourse(); break;
+                case 5: case 6: case 7: case 8: case 9:
                     System.out.println("아직 준비 중인 기능입니다.");
                     break;
                 case 0:
@@ -121,6 +123,75 @@ public class ConsoleUI {
             System.out.println("  " + (i + 1) + ". " + list.get(i));
     }
 
+    // ===================== 3. 과목 수정 =====================
+    private void editCourse() {
+        System.out.println("[과목 수정]");
+        Course course = selectCourse();
+        if (course == null)
+            return;
+
+        System.out.println("선택한 과목: " + course);
+        int choice = readInt("수정할 항목 (1.과목명 2.학점 3.성적 4.세부구분 5.수업시간 0.취소) >> ", 0, 5);
+        switch (choice) {
+            case 1:
+                String name = readName();
+                Course same = manager.findCourse(course.getSemester(), name);
+                if (same != null && same != course) {
+                    System.out.println("오류: 같은 학기에 '" + name + "' 과목이 이미 있습니다.");
+                    return;
+                }
+                course.setName(name);
+                break;
+            case 2:
+                course.setCredit(readInt("학점 (1~4) >> ", 1, 4));
+                break;
+            case 3:
+                course.setGrade(readGrade());
+                break;
+            case 4:
+                if (course instanceof MajorCourse) { // 실제 객체가 전공 과목이면
+                    MajorCourse major = (MajorCourse) course; // 다운캐스팅
+                    major.setMajorType(readDetail(1));
+                } else {
+                    GeneralCourse general = (GeneralCourse) course;
+                    general.setArea(readDetail(2));
+                }
+                break;
+            case 5:
+                ArrayList<TimeSlot> times = readTimes();
+                Course conflict = manager.findConflict(course.getSemester(), times, course);
+                if (conflict != null) {
+                    System.out.println("오류: '" + conflict.getName() + "' (" + conflict.getTimeString()
+                            + ") 과목과 시간이 겹칩니다. 수정을 취소합니다.");
+                    return;
+                }
+                course.clearTimes();
+                for (int i = 0; i < times.size(); i++)
+                    course.addTime(times.get(i));
+                break;
+            case 0:
+                System.out.println("수정을 취소했습니다.");
+                return;
+        }
+        System.out.println("수정 완료: " + course);
+    }
+
+    // ===================== 4. 과목 삭제 =====================
+    private void deleteCourse() {
+        System.out.println("[과목 삭제]");
+        Course course = selectCourse();
+        if (course == null)
+            return;
+
+        System.out.println("선택한 과목: " + course);
+        if (readYesNo("정말 삭제할까요? (y/n) >> ")) {
+            manager.removeCourse(course);
+            System.out.println("'" + course.getName() + "' 과목을 삭제했습니다.");
+        } else {
+            System.out.println("삭제를 취소했습니다.");
+        }
+    }
+
     // ===================== 과목·학기 선택 =====================
 
     // 등록된 학기 중 하나를 번호로 선택. 취소하거나 학기가 없으면 null
@@ -136,6 +207,19 @@ public class ConsoleUI {
         if (n == 0)
             return null;
         return semesters.get(n - 1);
+    }
+
+    // 학기를 고른 뒤 과목을 번호로 선택. 취소하면 null
+    private Course selectCourse() {
+        String semester = selectSemester();
+        if (semester == null)
+            return null;
+        printSemester(semester);
+        ArrayList<Course> list = manager.getCourses(semester);
+        int n = readInt("과목 번호 (0.취소) >> ", 0, list.size());
+        if (n == 0)
+            return null;
+        return list.get(n - 1);
     }
 
     // ===================== 입력 도우미 =====================
@@ -158,6 +242,18 @@ public class ConsoleUI {
             } catch (NumberFormatException e) { // 숫자가 아닌 입력
                 System.out.println("숫자를 입력하세요.");
             }
+        }
+    }
+
+    // y 또는 n을 입력받음
+    private boolean readYesNo(String prompt) {
+        while (true) {
+            String input = readLine(prompt).toLowerCase();
+            if (input.equals("y"))
+                return true;
+            if (input.equals("n"))
+                return false;
+            System.out.println("y 또는 n을 입력하세요.");
         }
     }
 
