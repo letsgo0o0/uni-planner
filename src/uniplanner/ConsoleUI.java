@@ -8,12 +8,15 @@ import java.util.StringTokenizer;
 public class ConsoleUI {
     private Scanner scanner = new Scanner(System.in);
     private CourseManager manager = new CourseManager();
+    private FileManager fileManager = new FileManager();
+    private boolean modified = false; // 저장하지 않은 변경 사항이 있는지
 
     // 프로그램 실행 (메뉴 반복)
     public void run() {
         System.out.println("========================================");
         System.out.println("   대학생 시간표 & 학점 관리 프로그램");
         System.out.println("========================================");
+        loadData();
 
         while (true) {
             printMenu();
@@ -24,10 +27,13 @@ public class ConsoleUI {
                 case 2: showCourses(); break;
                 case 3: editCourse(); break;
                 case 4: deleteCourse(); break;
-                case 5: case 6: case 7: case 8: case 9:
+                case 9: saveData(); break;
+                case 5: case 6: case 7: case 8:
                     System.out.println("아직 준비 중인 기능입니다.");
                     break;
                 case 0:
+                    if (modified && readYesNo("저장하지 않은 변경 사항이 있습니다. 저장할까요? (y/n) >> "))
+                        saveData();
                     System.out.println("프로그램을 종료합니다.");
                     scanner.close();
                     return;
@@ -80,6 +86,7 @@ public class ConsoleUI {
             course.addTime(times.get(i));
 
         manager.addCourse(course);
+        modified = true;
         System.out.println("등록 완료: " + course);
     }
 
@@ -173,6 +180,7 @@ public class ConsoleUI {
                 System.out.println("수정을 취소했습니다.");
                 return;
         }
+        modified = true;
         System.out.println("수정 완료: " + course);
     }
 
@@ -186,9 +194,43 @@ public class ConsoleUI {
         System.out.println("선택한 과목: " + course);
         if (readYesNo("정말 삭제할까요? (y/n) >> ")) {
             manager.removeCourse(course);
+            modified = true;
             System.out.println("'" + course.getName() + "' 과목을 삭제했습니다.");
         } else {
             System.out.println("삭제를 취소했습니다.");
+        }
+    }
+
+    // ===================== 파일 불러오기 / 저장 =====================
+
+    // 프로그램 시작 시 저장된 과목 불러오기
+    private void loadData() {
+        if (!fileManager.courseFileExists()) {
+            System.out.println("저장된 데이터가 없습니다. 새로 시작합니다.");
+            return;
+        }
+        int count = fileManager.loadCourses(manager);
+        if (count == -1) {
+            System.out.println("오류: " + FileManager.COURSE_FILE + " 파일을 읽을 수 없습니다. 빈 상태로 시작합니다.");
+            return;
+        }
+        System.out.println("저장된 과목 " + count + "개를 불러왔습니다.");
+
+        ArrayList<String> errors = fileManager.getErrors();
+        if (errors.size() > 0) {
+            System.out.println("다음 줄은 형식이 올바르지 않아 건너뛰었습니다.");
+            for (int i = 0; i < errors.size(); i++)
+                System.out.println("  - " + errors.get(i));
+        }
+    }
+
+    // 9. 저장
+    private void saveData() {
+        if (fileManager.saveCourses(manager)) {
+            modified = false;
+            System.out.println("과목 " + manager.getCourseCount() + "개를 " + FileManager.COURSE_FILE + "에 저장했습니다.");
+        } else {
+            System.out.println("오류: 파일을 저장하지 못했습니다. 파일이 다른 프로그램에서 열려 있는지 확인하세요.");
         }
     }
 

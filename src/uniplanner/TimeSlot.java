@@ -42,6 +42,22 @@ public class TimeSlot {
         return day + "-" + startPeriod + "-" + endPeriod;
     }
 
+    // 파일에 저장된 문자열(예: "월-3-4")을 TimeSlot 객체로 바꿈. 형식이 틀리면 null 리턴
+    public static TimeSlot parse(String text) {
+        String[] parts = text.split("-");
+        if (parts.length != 3)
+            return null;
+        try {
+            int start = Integer.parseInt(parts[1]);
+            int end = Integer.parseInt(parts[2]);
+            if (!isValidDay(parts[0]) || !isValidPeriod(start, end))
+                return null;
+            return new TimeSlot(parts[0], start, end);
+        } catch (NumberFormatException e) { // 교시 자리에 숫자가 아닌 글자가 있음
+            return null;
+        }
+    }
+
     @Override
     public String toString() {
         if (startPeriod == endPeriod)
