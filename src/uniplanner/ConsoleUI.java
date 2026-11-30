@@ -205,16 +205,15 @@ public class ConsoleUI {
     }
 
     // ===================== 5. 시간표 보기 =====================
-    private static final int CELL = 4; // 시간표 한 칸의 글자 수
-
+    // 표(격자)는 콘솔 글꼴에 따라 줄이 어긋나므로, 요일별 목록으로 출력 (어떤 글꼴에서도 똑같이 보임)
     private void showTimetable() {
         System.out.println("[시간표 보기]");
         String semester = selectSemester();
         if (semester == null)
             return;
 
-        // 2차원 배열에 과목명 채우기: table[교시-1][요일 번호]
-        String[][] table = new String[TimeSlot.MAX_PERIOD][TimeSlot.DAYS.length()];
+        // 2차원 배열에 과목 채우기: table[교시-1][요일 번호], 수업이 없으면 null
+        Course[][] table = new Course[TimeSlot.MAX_PERIOD][TimeSlot.DAYS.length()];
         ArrayList<Course> list = manager.getCourses(semester);
         ArrayList<Course> noTime = new ArrayList<Course>(); // 수업 시간이 없는 과목
         for (int i = 0; i < list.size(); i++) {
@@ -226,63 +225,38 @@ public class ConsoleUI {
                 TimeSlot slot = times.get(j);
                 int day = TimeSlot.DAYS.indexOf(slot.getDay()); // 월=0, 화=1, ... 금=4
                 for (int p = slot.getStartPeriod(); p <= slot.getEndPeriod(); p++)
-                    table[p - 1][day] = c.getName();
+                    table[p - 1][day] = c;
             }
         }
 
-        // 표 출력
+        // 요일마다 위에서 아래로 훑으면서, 같은 과목이 이어지는 교시를 하나로 묶어 출력
         System.out.println("<" + semester + " 학기 시간표>");
-        String header = "　|";
-        String line = "－+";
         for (int d = 0; d < TimeSlot.DAYS.length(); d++) {
-            header += makeCell(TimeSlot.DAYS.substring(d, d + 1)) + "|";
-            line += "－－－－+";
+            String text = "";
+            int p = 0;
+            while (p < TimeSlot.MAX_PERIOD) {
+                Course c = table[p][d];
+                if (c == null) { // 빈 교시
+                    p++;
+                    continue;
+                }
+                int start = p;
+                while (p + 1 < TimeSlot.MAX_PERIOD && table[p + 1][d] == c) // 같은 과목이 이어지는 동안
+                    p++;
+                if (text.length() > 0)
+                    text += "  /  ";
+                if (start == p)
+                    text += (start + 1) + "교시 " + c.getName();
+                else
+                    text += (start + 1) + "-" + (p + 1) + "교시 " + c.getName();
+                p++;
+            }
+            if (text.length() == 0)
+                text = "수업 없음";
+            System.out.println("  " + TimeSlot.DAYS.charAt(d) + " | " + text);
         }
-        System.out.println(header);
-        System.out.println(line);
-        for (int p = 0; p < TimeSlot.MAX_PERIOD; p++) {
-            String row = toFullWidth("" + (p + 1)) + "|";
-            for (int d = 0; d < TimeSlot.DAYS.length(); d++)
-                row += makeCell(table[p][d]) + "|";
-            System.out.println(row);
-        }
-        System.out.println(line);
-
-        // 과목 전체 이름과 시간 (표에는 앞 4글자만 보이므로)
-        for (int i = 0; i < list.size(); i++) {
-            Course c = list.get(i);
-            System.out.println("  - " + c.getName() + " : " + c.getTimeString());
-        }
-        if (noTime.size() > 0)
-            System.out.println("  ※ 시간이 없는 과목 " + noTime.size() + "개는 표에 표시되지 않습니다.");
-    }
-
-    // 시간표 한 칸 만들기: 앞 CELL글자만 쓰고, 모자라면 전각 공백으로 채움
-    private String makeCell(String text) {
-        if (text == null) // 수업이 없는 칸
-            text = "";
-        text = toFullWidth(text);
-        if (text.length() > CELL)
-            text = text.substring(0, CELL);
-        while (text.length() < CELL)
-            text += "　"; // 전각 공백 (한글 한 글자와 폭이 같음)
-        return text;
-    }
-
-    // 영문, 숫자, 공백을 한글과 폭이 같은 전각 문자로 바꿈 (콘솔에서 표 줄이 맞도록)
-    // 예: "C언어2" -> "Ｃ언어２"
-    private String toFullWidth(String text) {
-        String result = "";
-        for (int i = 0; i < text.length(); i++) {
-            char ch = text.charAt(i);
-            if (ch == ' ')
-                result += "　";
-            else if (ch >= '!' && ch <= '~') // 반각 영문, 숫자, 기호
-                result += (char) (ch + 0xFEE0); // 같은 모양의 전각 문자 코드
-            else
-                result += ch;
-        }
-        return result;
+        for (int i = 0; i < noTime.size(); i++)
+            System.out.println("  ※ 시간이 없는 과목: " + noTime.get(i).getName());
     }
 
     // ===================== 6. 학점(GPA) 계산 =====================
