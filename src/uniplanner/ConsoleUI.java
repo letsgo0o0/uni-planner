@@ -9,6 +9,7 @@ public class ConsoleUI {
     private Scanner scanner = new Scanner(System.in);
     private CourseManager manager = new CourseManager();
     private FileManager fileManager = new FileManager();
+    private GpaCalculator gpa = new GpaCalculator(manager);
     private boolean modified = false; // 저장하지 않은 변경 사항이 있는지
 
     // 프로그램 실행 (메뉴 반복)
@@ -27,8 +28,10 @@ public class ConsoleUI {
                 case 2: showCourses(); break;
                 case 3: editCourse(); break;
                 case 4: deleteCourse(); break;
+                case 5: showTimetable(); break;
+                case 6: showGpa(); break;
                 case 9: saveData(); break;
-                case 5: case 6: case 7: case 8:
+                case 7: case 8:
                     System.out.println("아직 준비 중인 기능입니다.");
                     break;
                 case 0:
@@ -199,6 +202,120 @@ public class ConsoleUI {
         } else {
             System.out.println("삭제를 취소했습니다.");
         }
+    }
+
+    // ===================== 5. 시간표 보기 =====================
+    private static final int CELL = 4; // 시간표 한 칸의 글자 수
+
+    private void showTimetable() {
+        System.out.println("[시간표 보기]");
+        String semester = selectSemester();
+        if (semester == null)
+            return;
+
+        // 2차원 배열에 과목명 채우기: table[교시-1][요일 번호]
+        String[][] table = new String[TimeSlot.MAX_PERIOD][TimeSlot.DAYS.length()];
+        ArrayList<Course> list = manager.getCourses(semester);
+        ArrayList<Course> noTime = new ArrayList<Course>(); // 수업 시간이 없는 과목
+        for (int i = 0; i < list.size(); i++) {
+            Course c = list.get(i);
+            ArrayList<TimeSlot> times = c.getTimes();
+            if (times.size() == 0)
+                noTime.add(c);
+            for (int j = 0; j < times.size(); j++) {
+                TimeSlot slot = times.get(j);
+                int day = TimeSlot.DAYS.indexOf(slot.getDay()); // 월=0, 화=1, ... 금=4
+                for (int p = slot.getStartPeriod(); p <= slot.getEndPeriod(); p++)
+                    table[p - 1][day] = c.getName();
+            }
+        }
+
+        // 표 출력
+        System.out.println("<" + semester + " 학기 시간표>");
+        String header = "　|";
+        String line = "－+";
+        for (int d = 0; d < TimeSlot.DAYS.length(); d++) {
+            header += makeCell(TimeSlot.DAYS.substring(d, d + 1)) + "|";
+            line += "－－－－+";
+        }
+        System.out.println(header);
+        System.out.println(line);
+        for (int p = 0; p < TimeSlot.MAX_PERIOD; p++) {
+            String row = toFullWidth("" + (p + 1)) + "|";
+            for (int d = 0; d < TimeSlot.DAYS.length(); d++)
+                row += makeCell(table[p][d]) + "|";
+            System.out.println(row);
+        }
+        System.out.println(line);
+
+        // 과목 전체 이름과 시간 (표에는 앞 4글자만 보이므로)
+        for (int i = 0; i < list.size(); i++) {
+            Course c = list.get(i);
+            System.out.println("  - " + c.getName() + " : " + c.getTimeString());
+        }
+        if (noTime.size() > 0)
+            System.out.println("  ※ 시간이 없는 과목 " + noTime.size() + "개는 표에 표시되지 않습니다.");
+    }
+
+    // 시간표 한 칸 만들기: 앞 CELL글자만 쓰고, 모자라면 전각 공백으로 채움
+    private String makeCell(String text) {
+        if (text == null) // 수업이 없는 칸
+            text = "";
+        text = toFullWidth(text);
+        if (text.length() > CELL)
+            text = text.substring(0, CELL);
+        while (text.length() < CELL)
+            text += "　"; // 전각 공백 (한글 한 글자와 폭이 같음)
+        return text;
+    }
+
+    // 영문, 숫자, 공백을 한글과 폭이 같은 전각 문자로 바꿈 (콘솔에서 표 줄이 맞도록)
+    // 예: "C언어2" -> "Ｃ언어２"
+    private String toFullWidth(String text) {
+        String result = "";
+        for (int i = 0; i < text.length(); i++) {
+            char ch = text.charAt(i);
+            if (ch == ' ')
+                result += "　";
+            else if (ch >= '!' && ch <= '~') // 반각 영문, 숫자, 기호
+                result += (char) (ch + 0xFEE0); // 같은 모양의 전각 문자 코드
+            else
+                result += ch;
+        }
+        return result;
+    }
+
+    // ===================== 6. 학점(GPA) 계산 =====================
+    private void showGpa() {
+        if (manager.isEmpty()) {
+            System.out.println("등록된 과목이 없습니다. 먼저 과목을 등록하세요.");
+            return;
+        }
+        System.out.println("[학점(GPA) 계산]  (4.5 만점)");
+        System.out.println("<학기별>");
+        ArrayList<String> semesters = manager.getSemesters();
+        for (int i = 0; i < semesters.size(); i++) {
+            ArrayList<Course> list = manager.getCourses(semesters.get(i));
+            String text = "  " + semesters.get(i) + " : 신청 " + gpa.getTotalCredit(list) + "학점, 취득 "
+                    + gpa.getEarnedCredit(list) + "학점, ";
+            if (gpa.getGpaCredit(list) == 0)
+                text += "평점 없음 (수강 중이거나 P/NP 과목만 있음)";
+            else
+                text += "평점 " + GpaCalculator.round2(gpa.calcGpa(list));
+            System.out.println(text);
+        }
+
+        ArrayList<Course> effective = gpa.getEffectiveCourses(); // 재수강 처리된 목록
+        System.out.println("<누적>");
+        System.out.println("  취득 학점 : " + gpa.getEarnedCredit(effective) + "학점 (전공 "
+                + gpa.getEarnedCredit(effective, "전공") + ", 교양 " + gpa.getEarnedCredit(effective, "교양") + ")");
+        if (gpa.getGpaCredit(effective) == 0)
+            System.out.println("  누적 평점 : 아직 계산할 성적이 없습니다.");
+        else
+            System.out.println("  누적 평점 : " + GpaCalculator.round2(gpa.calcGpa(effective)) + " / 4.5");
+        int retake = gpa.getRetakeCount();
+        if (retake > 0)
+            System.out.println("  ※ 재수강한 과목 " + retake + "개는 가장 최근 성적만 누적에 반영했습니다.");
     }
 
     // ===================== 파일 불러오기 / 저장 =====================
