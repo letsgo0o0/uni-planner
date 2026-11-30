@@ -44,17 +44,6 @@ public abstract class Course implements Savable {
         return !grade.equals(GradeTable.NO_GRADE);
     }
 
-    // 이 과목과 시간이 겹치는 다른 과목인지 검사
-    public boolean isTimeConflict(Course other) {
-        for (int i = 0; i < times.size(); i++) {
-            for (int j = 0; j < other.times.size(); j++) {
-                if (times.get(i).overlaps(other.times.get(j)))
-                    return true;
-            }
-        }
-        return false;
-    }
-
     // 수업 시간들을 보기 좋은 문자열로 (예: "월 3-4교시, 수 3-4교시")
     public String getTimeString() {
         if (times.size() == 0)
