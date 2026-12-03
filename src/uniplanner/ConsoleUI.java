@@ -50,15 +50,17 @@ public class ConsoleUI {
 
     private void printMenu() {
         System.out.println();
-        // 두 칸으로 출력 (칸 간격은 한글이 영문 2글자 폭인 고정폭 글꼴 기준)
+        // 두 칸으로 출력. 왼쪽 칸은 한글과 전각 공백(　)만으로 8글자를 채워서
+        // 글자마다 폭이 다른 글꼴에서도 오른쪽 칸의 시작 위치가 맞음
         System.out.println("------------------- 메뉴 -------------------");
-        System.out.println("  1. 과목 등록          2. 과목 조회·검색");
-        System.out.println("  3. 과목 수정          4. 과목 삭제");
-        System.out.println("  5. 시간표 보기        6. 학점(GPA) 계산");
-        System.out.println("  7. 졸업 요건 확인     8. 목표 학점 계산");
-        System.out.println("  9. 저장               0. 종료");
+        System.out.println("  1. 과목　등록　　　  2. 과목 조회·검색");
+        System.out.println("  3. 과목　수정　　　  4. 과목 삭제");
+        System.out.println("  5. 시간표　보기　　  6. 학점(GPA) 계산");
+        System.out.println("  7. 졸업　요건　확인  8. 목표 학점 계산");
+        System.out.println("  9. 저장　　　　　　  0. 종료");
         System.out.println("--------------------------------------------");
         System.out.println("  (입력 도중 " + InputReader.CANCEL_KEY + "를 누르면 취소하고 메뉴로 돌아갑니다)");
+        System.out.println();
     }
 
     // ===================== 1. 과목 등록 =====================
@@ -251,18 +253,16 @@ public class ConsoleUI {
     }
 
     // ===================== 5. 시간표 보기 =====================
-    private static final String[] DAY_NAMES = { "MON", "TUE", "WED", "THU", "FRI" }; // 표 머리글 (영문)
+    // 격자 시간표: 칸에는 과목 기호(Ａ, Ｂ, Ｃ, ...)를 넣고, 표 아래에 기호가 어떤 과목인지 설명
+    // 표 안의 글자는 모두 한글 또는 전각 문자(한글과 폭이 같은 문자)라서 콘솔 글꼴과 관계없이 세로줄이 맞음
 
-    // 격자 시간표 + 기호 설명 + 요일별 목록 출력
-    // 격자 칸에는 영문 기호만 넣어서 고정폭 글꼴(명령 프롬프트 등)에서 줄이 맞고,
-    // 글꼴 때문에 격자가 어긋나 보이는 환경에서도 아래 요일별 목록으로 정확히 읽을 수 있음
     private void showTimetable() {
         System.out.println("[시간표 보기]");
         String semester = selectSemester();
         if (semester == null)
             return;
 
-        // 수업 시간이 있는 과목에만 기호(A, B, C, ...)를 붙임
+        // 수업 시간이 있는 과목에만 기호를 붙임 (0번째 과목 Ａ, 1번째 Ｂ, ...)
         ArrayList<Course> list = manager.getCourses(semester);
         ArrayList<Course> timed = new ArrayList<Course>();  // 시간이 있는 과목
         ArrayList<Course> noTime = new ArrayList<Course>(); // 시간이 없는 과목
@@ -273,70 +273,55 @@ public class ConsoleUI {
                 noTime.add(list.get(i));
         }
 
-        // 2차원 배열에 과목 채우기: table[교시-1][요일 번호], 수업이 없으면 null
-        Course[][] table = new Course[TimeSlot.MAX_PERIOD][TimeSlot.DAYS.length()];
+        // 2차원 배열에 과목 기호 채우기: table[교시-1][요일 번호], 수업이 없으면 0
+        char[][] table = new char[TimeSlot.MAX_PERIOD][TimeSlot.DAYS.length()];
         for (int i = 0; i < timed.size(); i++) {
+            char symbol = (char) ('Ａ' + i); // 전각 영문 대문자 (Ａ의 문자 코드 + i)
             ArrayList<TimeSlot> times = timed.get(i).getTimes();
             for (int j = 0; j < times.size(); j++) {
                 TimeSlot slot = times.get(j);
                 int day = TimeSlot.DAYS.indexOf(slot.getDay()); // 월=0, 화=1, ... 금=4
                 for (int p = slot.getStartPeriod(); p <= slot.getEndPeriod(); p++)
-                    table[p - 1][day] = timed.get(i);
+                    table[p - 1][day] = symbol;
             }
         }
 
+        // 표 출력
         System.out.println("<" + semester + " 학기 시간표>");
-
-        // 1) 격자: 칸마다 과목 기호, 빈 칸은 '.'
-        String header = "     |";
-        for (int d = 0; d < DAY_NAMES.length; d++)
-            header += "  " + DAY_NAMES[d];
+        String header = "　|";
+        String line = "－|";
+        for (int d = 0; d < TimeSlot.DAYS.length(); d++) {
+            header += "　" + TimeSlot.DAYS.charAt(d) + "　|";
+            line += "－－－|"; // 교차점도 세로줄과 같은 '|'를 써야 위치가 맞음
+        }
         System.out.println(header);
-        System.out.println("-----+-------------------------");
+        System.out.println(line);
         for (int p = 0; p < TimeSlot.MAX_PERIOD; p++) {
-            String row = "  " + (p + 1) + "  |";
+            String row = (char) ('１' + p) + "|"; // 전각 숫자 １~９
             for (int d = 0; d < TimeSlot.DAYS.length(); d++) {
-                char symbol = '.';
-                if (table[p][d] != null)
-                    symbol = (char) ('A' + timed.indexOf(table[p][d])); // 0번째 과목 'A', 1번째 'B', ...
-                row += "   " + symbol + " "; // 요일 글자 가운데에 맞춤
+                if (table[p][d] == 0) // 수업이 없는 칸
+                    row += "　　　|";
+                else
+                    row += "　" + table[p][d] + "　|";
             }
             System.out.println(row);
         }
-        System.out.println("-----+-------------------------");
+        System.out.println(line);
 
-        // 2) 기호 설명
-        for (int i = 0; i < timed.size(); i++)
-            System.out.println("  " + (char) ('A' + i) + " = " + timed.get(i).getName());
-
-        // 3) 요일별 목록: 요일마다 위에서 아래로 훑으며 같은 과목이 이어지는 교시를 하나로 묶음
-        System.out.println("<요일별>");
-        for (int d = 0; d < TimeSlot.DAYS.length(); d++) {
-            String text = "";
-            int p = 0;
-            while (p < TimeSlot.MAX_PERIOD) {
-                Course c = table[p][d];
-                if (c == null) { // 빈 교시
-                    p++;
-                    continue;
-                }
-                int start = p;
-                while (p + 1 < TimeSlot.MAX_PERIOD && table[p + 1][d] == c) // 같은 과목이 이어지는 동안
-                    p++;
-                if (text.length() > 0)
-                    text += "  /  ";
-                if (start == p)
-                    text += (start + 1) + "교시 " + c.getName();
-                else
-                    text += (start + 1) + "-" + (p + 1) + "교시 " + c.getName();
-                p++;
-            }
-            if (text.length() == 0)
-                text = "수업 없음";
-            System.out.println("  " + TimeSlot.DAYS.charAt(d) + " | " + text);
+        // 기호 설명
+        for (int i = 0; i < timed.size(); i++) {
+            Course c = timed.get(i);
+            System.out.println("  " + (char) ('A' + i) + " = " + c.getName() + " : " + c.getTimeString());
         }
-        for (int i = 0; i < noTime.size(); i++)
-            System.out.println("  ※ 시간이 없는 과목: " + noTime.get(i).getName());
+        if (noTime.size() > 0) { // 시간이 없는 과목은 한 줄에 쉼표로 이어서 출력
+            String names = "";
+            for (int i = 0; i < noTime.size(); i++) {
+                if (i > 0)
+                    names += ", ";
+                names += noTime.get(i).getName();
+            }
+            System.out.println("  ※ 시간이 없는 과목(온라인 강의 등) : " + names);
+        }
     }
 
     // ===================== 6. 학점(GPA) 계산 =====================
@@ -458,19 +443,8 @@ public class ConsoleUI {
             System.out.println("  최대로 올릴 수 있는 평점은 " + GpaCalculator.round2(max) + "입니다.");
         } else {
             System.out.println("  남은 " + remaining + "학점에서 평균 " + GpaCalculator.round2(need) + " 이상을 받아야 합니다.");
-            System.out.println("  (모든 과목을 " + findGradeAtLeast(need) + " 이상 받으면 달성할 수 있어요)");
         }
         System.out.println("  ※ 남은 과목이 모두 평점에 반영되는(P/NP가 아닌) 과목이라고 가정한 계산입니다.");
-    }
-
-    // 평점이 value 이상인 성적 중 가장 낮은 성적 (예: 3.2 -> "B+")
-    private String findGradeAtLeast(double value) {
-        String[] grades = { "D0", "D+", "C0", "C+", "B0", "B+", "A0", "A+" }; // 낮은 성적부터
-        for (int i = 0; i < grades.length; i++) {
-            if (GradeTable.getPoint(grades[i]) >= value)
-                return grades[i];
-        }
-        return "A+";
     }
 
     // ===================== 파일 불러오기 / 저장 =====================
