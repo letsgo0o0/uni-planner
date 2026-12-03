@@ -7,6 +7,7 @@ import java.util.StringTokenizer;
 // 키보드 입력을 받고, 올바른 값이 들어올 때까지 다시 묻는 클래스
 // (입력 검사는 여기서, 메뉴와 기능 실행은 ConsoleUI에서 담당)
 public class InputReader {
+    public static final String CANCEL_KEY = "q"; // 어느 입력 칸에서든 이 글자를 입력하면 취소
     private Scanner scanner = createScanner();
 
     // 콘솔과 같은 문자 인코딩으로 키보드 입력을 읽는 Scanner 만들기
@@ -26,10 +27,14 @@ public class InputReader {
         scanner.close();
     }
 
-    // 한 줄 입력 (앞뒤 공백 제거)
+    // 한 줄 입력 (앞뒤 공백 제거). q(또는 Q)를 입력하면 취소 예외 발생
+    // 모든 입력 메소드가 이 메소드를 거치므로, 어느 입력 칸에서든 취소할 수 있음
     public String readLine(String prompt) {
         System.out.print(prompt);
-        return scanner.nextLine().trim();
+        String input = scanner.nextLine().trim();
+        if (input.equalsIgnoreCase(CANCEL_KEY))
+            throw new InputCancelledException();
+        return input;
     }
 
     // min ~ max 범위의 정수를 입력받을 때까지 반복

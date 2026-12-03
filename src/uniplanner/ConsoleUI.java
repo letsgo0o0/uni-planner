@@ -20,43 +20,45 @@ public class ConsoleUI {
 
         while (true) {
             printMenu();
-            int menu = input.readInt("메뉴 선택 >> ", 0, 9);
-            System.out.println();
-            switch (menu) {
-                case 1: addCourse(); break;
-                case 2: showCourses(); break;
-                case 3: editCourse(); break;
-                case 4: deleteCourse(); break;
-                case 5: showTimetable(); break;
-                case 6: showGpa(); break;
-                case 7: showGraduation(); break;
-                case 8: calcTarget(); break;
-                case 9: saveData(); break;
-                case 0:
-                    if (modified && input.readYesNo("저장하지 않은 변경 사항이 있습니다. 저장할까요? (y/n) >> "))
-                        saveData();
-                    System.out.println("프로그램을 종료합니다.");
-                    input.close();
-                    return;
+            try {
+                int menu = input.readInt("메뉴 선택 >> ", 0, 9);
+                System.out.println();
+                switch (menu) {
+                    case 1: addCourse(); break;
+                    case 2: showCourses(); break;
+                    case 3: editCourse(); break;
+                    case 4: deleteCourse(); break;
+                    case 5: showTimetable(); break;
+                    case 6: showGpa(); break;
+                    case 7: showGraduation(); break;
+                    case 8: calcTarget(); break;
+                    case 9: saveData(); break;
+                    case 0:
+                        if (modified && input.readYesNo("저장하지 않은 변경 사항이 있습니다. 저장할까요? (y/n) >> "))
+                            saveData();
+                        System.out.println("프로그램을 종료합니다.");
+                        input.close();
+                        return;
+                }
+            } catch (InputCancelledException e) { // 입력 도중 q를 누름
+                // 각 기능은 입력을 모두 받은 뒤에 데이터를 바꾸므로, 중간에 취소해도 데이터는 그대로
+                System.out.println();
+                System.out.println("입력을 취소하고 메뉴로 돌아갑니다.");
             }
         }
     }
 
     private void printMenu() {
         System.out.println();
-        // 한 줄에 하나씩 출력 (두 줄로 나란히 놓으면 콘솔 글꼴에 따라 줄이 어긋남)
-        System.out.println("-------------- 메뉴 --------------");
-        System.out.println("  1. 과목 등록");
-        System.out.println("  2. 과목 조회·검색");
-        System.out.println("  3. 과목 수정");
-        System.out.println("  4. 과목 삭제");
-        System.out.println("  5. 시간표 보기");
-        System.out.println("  6. 학점(GPA) 계산");
-        System.out.println("  7. 졸업 요건 확인");
-        System.out.println("  8. 목표 학점 계산");
-        System.out.println("  9. 저장");
-        System.out.println("  0. 종료");
-        System.out.println("----------------------------------");
+        // 두 칸으로 출력 (칸 간격은 한글이 영문 2글자 폭인 고정폭 글꼴 기준)
+        System.out.println("------------------- 메뉴 -------------------");
+        System.out.println("  1. 과목 등록          2. 과목 조회·검색");
+        System.out.println("  3. 과목 수정          4. 과목 삭제");
+        System.out.println("  5. 시간표 보기        6. 학점(GPA) 계산");
+        System.out.println("  7. 졸업 요건 확인     8. 목표 학점 계산");
+        System.out.println("  9. 저장               0. 종료");
+        System.out.println("--------------------------------------------");
+        System.out.println("  (입력 도중 " + InputReader.CANCEL_KEY + "를 누르면 취소하고 메뉴로 돌아갑니다)");
     }
 
     // ===================== 1. 과목 등록 =====================
@@ -249,32 +251,66 @@ public class ConsoleUI {
     }
 
     // ===================== 5. 시간표 보기 =====================
-    // 표(격자)는 콘솔 글꼴에 따라 줄이 어긋나므로, 요일별 목록으로 출력 (어떤 글꼴에서도 똑같이 보임)
+    private static final String[] DAY_NAMES = { "MON", "TUE", "WED", "THU", "FRI" }; // 표 머리글 (영문)
+
+    // 격자 시간표 + 기호 설명 + 요일별 목록 출력
+    // 격자 칸에는 영문 기호만 넣어서 고정폭 글꼴(명령 프롬프트 등)에서 줄이 맞고,
+    // 글꼴 때문에 격자가 어긋나 보이는 환경에서도 아래 요일별 목록으로 정확히 읽을 수 있음
     private void showTimetable() {
         System.out.println("[시간표 보기]");
         String semester = selectSemester();
         if (semester == null)
             return;
 
+        // 수업 시간이 있는 과목에만 기호(A, B, C, ...)를 붙임
+        ArrayList<Course> list = manager.getCourses(semester);
+        ArrayList<Course> timed = new ArrayList<Course>();  // 시간이 있는 과목
+        ArrayList<Course> noTime = new ArrayList<Course>(); // 시간이 없는 과목
+        for (int i = 0; i < list.size(); i++) {
+            if (list.get(i).getTimes().size() > 0)
+                timed.add(list.get(i));
+            else
+                noTime.add(list.get(i));
+        }
+
         // 2차원 배열에 과목 채우기: table[교시-1][요일 번호], 수업이 없으면 null
         Course[][] table = new Course[TimeSlot.MAX_PERIOD][TimeSlot.DAYS.length()];
-        ArrayList<Course> list = manager.getCourses(semester);
-        ArrayList<Course> noTime = new ArrayList<Course>(); // 수업 시간이 없는 과목
-        for (int i = 0; i < list.size(); i++) {
-            Course c = list.get(i);
-            ArrayList<TimeSlot> times = c.getTimes();
-            if (times.size() == 0)
-                noTime.add(c);
+        for (int i = 0; i < timed.size(); i++) {
+            ArrayList<TimeSlot> times = timed.get(i).getTimes();
             for (int j = 0; j < times.size(); j++) {
                 TimeSlot slot = times.get(j);
                 int day = TimeSlot.DAYS.indexOf(slot.getDay()); // 월=0, 화=1, ... 금=4
                 for (int p = slot.getStartPeriod(); p <= slot.getEndPeriod(); p++)
-                    table[p - 1][day] = c;
+                    table[p - 1][day] = timed.get(i);
             }
         }
 
-        // 요일마다 위에서 아래로 훑으면서, 같은 과목이 이어지는 교시를 하나로 묶어 출력
         System.out.println("<" + semester + " 학기 시간표>");
+
+        // 1) 격자: 칸마다 과목 기호, 빈 칸은 '.'
+        String header = "     |";
+        for (int d = 0; d < DAY_NAMES.length; d++)
+            header += "  " + DAY_NAMES[d];
+        System.out.println(header);
+        System.out.println("-----+-------------------------");
+        for (int p = 0; p < TimeSlot.MAX_PERIOD; p++) {
+            String row = "  " + (p + 1) + "  |";
+            for (int d = 0; d < TimeSlot.DAYS.length(); d++) {
+                char symbol = '.';
+                if (table[p][d] != null)
+                    symbol = (char) ('A' + timed.indexOf(table[p][d])); // 0번째 과목 'A', 1번째 'B', ...
+                row += "   " + symbol + " "; // 요일 글자 가운데에 맞춤
+            }
+            System.out.println(row);
+        }
+        System.out.println("-----+-------------------------");
+
+        // 2) 기호 설명
+        for (int i = 0; i < timed.size(); i++)
+            System.out.println("  " + (char) ('A' + i) + " = " + timed.get(i).getName());
+
+        // 3) 요일별 목록: 요일마다 위에서 아래로 훑으며 같은 과목이 이어지는 교시를 하나로 묶음
+        System.out.println("<요일별>");
         for (int d = 0; d < TimeSlot.DAYS.length(); d++) {
             String text = "";
             int p = 0;
