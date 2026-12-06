@@ -1,6 +1,8 @@
 # 대학생 시간표 & 학점 관리 프로그램 (uni-planner)
 
 > 문제해결및실습: JAVA 기말 프로젝트 · Java 콘솔 프로그램
+>
+> 📄 [프로젝트 개요 발표자료(PDF)](docs/presentation.pdf) · 🧪 [테스트 기록](TEST.md)
 
 수강한 과목을 학기별로 등록하면 **시간 겹침을 자동으로 검사**하고, **재수강까지 반영한 학점(GPA)**, **졸업 요건 진행률**, **목표 학점을 위해 남은 학기에 받아야 할 평균**을 계산해 주는 프로그램입니다.
 
@@ -247,7 +249,7 @@ uni-planner
 ├─ courses.csv                    과목 데이터 (샘플)
 ├─ requirement.txt                졸업 요건 데이터
 ├─ TEST.md                        테스트 기록
-└─ docs/                          테스트 화면, 전체 테스트 로그
+└─ docs/                          발표자료(PDF), 실행 화면, 전체 테스트 로그
 ```
 
 ### 클래스 관계
@@ -332,7 +334,7 @@ classDiagram
 | 2차원 배열·문자 코드 | 시간표: `char[교시][요일]`에 과목 기호를 채워 격자로 출력. 기호는 `(char)('Ａ' + i)`처럼 문자 코드 계산으로 만듦 |
 | 문자열 처리 | `split()`, `StringTokenizer`(수업 시간 입력), `contains()`(검색), `trim()`, `toUpperCase()` |
 | Wrapper 클래스 | `Integer.parseInt()`, `Double.parseDouble()`, 평점이 없으면 `null`을 돌려주는 `Double` |
-| 예외 처리 | `NumberFormatException`(숫자 입력·파일 숫자), `IOException`(파일), 잘못된 값은 `null`/`false`로 돌려주고 확인 후 안내 |
+| 예외 처리 | `NumberFormatException`(숫자 입력·파일 숫자), `IOException`(파일), `NoSuchElementException`(입력이 끊겼을 때 안내 후 종료), 잘못된 값은 `null`/`false`로 돌려주고 확인 후 안내 |
 | 사용자 정의 예외 | `InputCancelledException extends RuntimeException`: 어느 입력 칸에서든 `q`를 받으면 `InputReader`가 throw하고, `ConsoleUI`의 메뉴 반복문 한 곳에서 catch해서 메뉴로 돌아감 |
 | 파일 입출력 | `File.exists()`, `BufferedReader` + `InputStreamReader`, `OutputStreamWriter` (UTF-8 지정) |
 
@@ -347,6 +349,7 @@ classDiagram
 ```
 - 성적 `-`: 수강 중, 수업시간 `-`: 시간 없음, 수업 시간이 여러 개면 `/`로 구분
 - 파일을 직접 고치다 형식이 틀린 줄이 생기면, 실행할 때 그 줄만 건너뛰고 **몇 번째 줄이 왜 틀렸는지** 알려 줍니다.
+- 엑셀에서 열어 **'CSV UTF-8'** 형식으로 저장한 파일도 그대로 읽을 수 있습니다. (성적을 소문자로 적어도 대문자로 인정)
 
 **requirement.txt**
 ```
@@ -356,7 +359,7 @@ classDiagram
 
 ## 9. 테스트
 
-정상 동작 16개, 오류·예외 처리 23개(입력 도중 취소 포함), 파일 입출력 9개 항목을 테스트했고, 테스트와 사용 점검 중 발견한 문제 12개를 수정했습니다. 자세한 내용은 **[TEST.md](TEST.md)** 를 보세요.
+정상 동작 18개, 오류·예외 처리 24개(입력 도중 취소·입력 끊김 포함), 파일 입출력 12개 항목을 테스트했고, 테스트와 코드 점검 중 발견한 문제 18개를 수정했습니다. 자세한 내용은 **[TEST.md](TEST.md)** 를 보세요.
 
 ## 10. 개발 과정
 
@@ -371,5 +374,6 @@ classDiagram
 | 7 | 전체 테스트와 테스트 기록 |
 | 8 | 샘플 데이터, README, 명령 프롬프트 한글 입력 문제 수정 |
 | 9 | 최종 점검 반영: 격자 시간표(전각 기호 + 설명), 입력 도중 `q`로 취소(사용자 정의 예외), 메뉴 두 칸 출력 |
+| 10 | 최종 예외 점검: 입력이 끊길 때 정상 종료, 엑셀로 저장한 CSV(BOM) 읽기, 재수강 중인 과목의 예상 학점 계산 등 6건 수정 |
 
 단계별 변경 내용은 [커밋 기록](https://github.com/letsgo0o0/uni-planner/commits/main)에서 볼 수 있습니다.

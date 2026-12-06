@@ -16,6 +16,7 @@ public class FileManager {
     private static final String REQUIREMENT_HEADER = "총학점,전공학점,교양학점";
     private static final String HEADER = "학기,구분,과목명,학점,세부구분,성적,수업시간"; // 파일 첫 줄
     private static final String ENCODING = "UTF-8"; // 어느 컴퓨터에서 열어도 한글이 깨지지 않도록 지정
+    private static final char BOM = '\uFEFF'; // 엑셀 등이 UTF-8 파일 맨 앞에 붙이는 보이지 않는 표시 문자
 
     // 불러오다가 건너뛴 줄들의 오류 메시지
     private ArrayList<String> errors = new ArrayList<String>();
@@ -56,7 +57,7 @@ public class FileManager {
             int lineNumber = 0;
             while ((line = in.readLine()) != null) { // 한 줄씩 끝까지 읽기
                 lineNumber++;
-                line = line.trim();
+                line = removeBom(line).trim();
                 if (line.length() == 0 || line.equals(HEADER)) // 빈 줄과 첫 줄(제목)은 건너뜀
                     continue;
 
@@ -113,7 +114,7 @@ public class FileManager {
             GraduationRequirement result = null;
             String line;
             while ((line = in.readLine()) != null) {
-                line = line.trim();
+                line = removeBom(line).trim();
                 if (line.length() == 0 || line.equals(REQUIREMENT_HEADER))
                     continue;
                 result = GraduationRequirement.parse(line); // 형식이 틀리면 null
@@ -124,6 +125,13 @@ public class FileManager {
         } catch (IOException e) {
             return null;
         }
+    }
+
+    // 줄 맨 앞에 BOM이 있으면 떼어냄 (엑셀에서 'CSV UTF-8'로 저장한 파일도 읽을 수 있도록)
+    private String removeBom(String line) {
+        if (line.length() > 0 && line.charAt(0) == BOM)
+            return line.substring(1);
+        return line;
     }
 
     // 파일의 한 줄을 Course 객체로 바꿈. 형식이 틀리면 오류 메시지를 저장하고 null 리턴
@@ -139,7 +147,7 @@ public class FileManager {
         String category = parts[1].trim();
         String name = parts[2].trim();
         String detail = parts[4].trim();
-        String grade = parts[5].trim();
+        String grade = parts[5].trim().toUpperCase(); // 직접 고친 파일에 소문자(a+)가 있어도 인정
         String timeText = parts[6].trim();
 
         if (!CourseManager.isValidSemester(semester)) {
@@ -184,6 +192,13 @@ public class FileManager {
                 if (slot == null) {
                     errors.add(head + "수업 시간 형식이 올바르지 않습니다. (" + slots[i] + ")");
                     return null;
+                }
+                ArrayList<TimeSlot> before = course.getTimes();
+                for (int j = 0; j < before.size(); j++) { // 같은 과목의 수업 시간끼리 겹치는지 검사
+                    if (before.get(j).overlaps(slot)) {
+                        errors.add(head + "같은 과목의 수업 시간끼리 겹칩니다. (" + timeText + ")");
+                        return null;
+                    }
                 }
                 course.addTime(slot);
             }

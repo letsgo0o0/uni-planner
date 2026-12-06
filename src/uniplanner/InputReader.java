@@ -10,11 +10,11 @@ public class InputReader {
     public static final String CANCEL_KEY = "q"; // 어느 입력 칸에서든 이 글자를 입력하면 취소
     private Scanner scanner = createScanner();
 
-    // 콘솔과 같은 문자 인코딩으로 키보드 입력을 읽는 Scanner 만들기
-    // JDK 18부터 기본 인코딩이 UTF-8로 바뀌어서, 윈도우 명령 프롬프트(MS949)에서 입력한 한글이 깨지는 문제를 막음
+    // 콘솔 화면과 같은 문자 인코딩으로 키보드 입력을 읽는 Scanner 만들기
+    // (이렇게 하지 않으면 최신 JDK + 윈도우 명령 프롬프트에서 입력한 한글이 깨짐)
     private static Scanner createScanner() {
-        String encoding = System.getProperty("stdout.encoding"); // 콘솔 출력 인코딩 (JDK 19 이상에서 제공)
-        if (encoding == null) // JDK 17 등: 기본 인코딩이 콘솔과 같으므로 그대로 사용
+        String encoding = System.getProperty("stdout.encoding"); // 콘솔 출력에 쓰는 인코딩 이름
+        if (encoding == null) // 이 값이 없는 JDK(17 등)는 기본 인코딩이 콘솔과 같으므로 그대로 사용
             return new Scanner(System.in);
         try {
             return new Scanner(System.in, encoding);

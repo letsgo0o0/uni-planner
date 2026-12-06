@@ -1,6 +1,7 @@
 package uniplanner;
 
 import java.util.ArrayList;
+import java.util.NoSuchElementException;
 
 // 메뉴를 보여주고 사용자 입력을 받아 기능을 실행하는 클래스
 public class ConsoleUI {
@@ -44,6 +45,13 @@ public class ConsoleUI {
                 // 각 기능은 입력을 모두 받은 뒤에 데이터를 바꾸므로, 중간에 취소해도 데이터는 그대로
                 System.out.println();
                 System.out.println("입력을 취소하고 메뉴로 돌아갑니다.");
+            } catch (NoSuchElementException e) { // 입력이 끊김 (콘솔에서 Ctrl+Z 또는 Ctrl+D)
+                // 더 이상 입력을 받을 수 없으므로 오류로 멈추지 않고 안내 후 종료
+                System.out.println();
+                System.out.println("입력이 끝나서 프로그램을 종료합니다.");
+                if (modified)
+                    System.out.println("(저장하지 않은 변경 사항은 파일에 반영되지 않았습니다)");
+                return;
             }
         }
     }
@@ -201,6 +209,7 @@ public class ConsoleUI {
                     return;
                 }
                 course.setName(name);
+                printRetakeNotice(course.getSemester(), name); // 이름을 바꿔서 재수강이 되는 경우 안내
                 break;
             case 2:
                 course.setCredit(input.readInt("학점 (1~4) >> ", 1, 4));
@@ -255,7 +264,6 @@ public class ConsoleUI {
     // ===================== 5. 시간표 보기 =====================
     // 격자 시간표: 칸에는 과목 기호(Ａ, Ｂ, Ｃ, ...)를 넣고, 표 아래에 기호가 어떤 과목인지 설명
     // 표 안의 글자는 모두 한글 또는 전각 문자(한글과 폭이 같은 문자)라서 콘솔 글꼴과 관계없이 세로줄이 맞음
-
     private void showTimetable() {
         System.out.println("[시간표 보기]");
         String semester = selectSemester();
@@ -370,11 +378,13 @@ public class ConsoleUI {
         printProgress("교양", general, requirement.getGeneralCredit());
 
         // 수강 중인 과목(성적 없음)의 학점
+        // 이미 학점을 딴 과목을 재수강 중이면 졸업 학점이 늘어나지 않으므로 제외
         int inProgress = 0;
         ArrayList<Course> all = manager.getAllCourses();
         for (int i = 0; i < all.size(); i++) {
-            if (!all.get(i).hasGrade())
-                inProgress += all.get(i).getCredit();
+            Course c = all.get(i);
+            if (!c.hasGrade() && !isEarnedBefore(effective, c.getName()))
+                inProgress += c.getCredit();
         }
         if (inProgress > 0)
             System.out.println("  ※ 수강 중인 " + inProgress + "학점을 모두 이수하면 총 " + (total + inProgress) + "학점이 됩니다.");
@@ -386,6 +396,16 @@ public class ConsoleUI {
         int choice = input.readInt("1.졸업 요건 변경  0.돌아가기 >> ", 0, 1);
         if (choice == 1)
             changeRequirement();
+    }
+
+    // 같은 이름의 과목을 이미 이수했는지 검사 (재수강 중인 과목 판별용)
+    private boolean isEarnedBefore(ArrayList<Course> effective, String name) {
+        for (int i = 0; i < effective.size(); i++) {
+            Course c = effective.get(i);
+            if (c.getName().equals(name) && GradeTable.isEarned(c.getGrade()))
+                return true;
+        }
+        return false;
     }
 
     // 항목 하나의 진행률 출력 (예: "전공 : 48 / 72학점 (66%) ■■■■■■□□□□ 24학점 부족")
