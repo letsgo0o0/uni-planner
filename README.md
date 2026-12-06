@@ -254,91 +254,14 @@ uni-planner
 
 ### 클래스 관계
 
-```mermaid
-classDiagram
-    direction LR
-    class Savable {
-        <<interface>>
-        +toFileString() String
-    }
-    class Course {
-        <<abstract>>
-        -name
-        -credit
-        -semester
-        -grade
-        -times : ArrayList
-        +getCategory()* String
-        +getDetail()* String
-        +toFileString() String
-    }
-    class MajorCourse {
-        -majorType
-    }
-    class GeneralCourse {
-        -area
-    }
-    class GraduationRequirement {
-        -totalCredit
-        -majorCredit
-        -generalCredit
-        +toFileString() String
-    }
-    class TimeSlot {
-        -day
-        -startPeriod
-        -endPeriod
-        +overlaps(TimeSlot) boolean
-    }
-    class CourseManager {
-        -courseMap : HashMap
-        +addCourse(Course)
-        +removeCourse(Course) boolean
-        +findConflict() Course
-    }
+![클래스 관계](docs/images/class_diagram.png)
 
-    Savable <|.. Course
-    Savable <|.. GraduationRequirement
-    Course <|-- MajorCourse
-    Course <|-- GeneralCourse
-    Course o-- TimeSlot
-    CourseManager o-- Course
-    ConsoleUI --> InputReader
-    InputReader ..> InputCancelledException : throw
-    RuntimeException <|-- InputCancelledException
-    ConsoleUI --> CourseManager
-    ConsoleUI --> GpaCalculator
-    ConsoleUI --> FileManager
-    ConsoleUI --> GraduationRequirement
-    GpaCalculator --> CourseManager
-    GpaCalculator ..> GradeTable
-    Main --> ConsoleUI
-```
+- ① `ConsoleUI`가 입력·데이터·계산·파일 클래스를 사용하고, `InputReader`는 입력 도중 `q`가 들어오면 `InputCancelledException`을 발생시킵니다.
+- ② `MajorCourse`와 `GeneralCourse`는 `Course`를 상속하고, `Course`와 `GraduationRequirement`는 `Savable`을 구현해 같은 방식으로 파일에 저장됩니다.
 
 **역할 분리**: 화면(`ConsoleUI`), 입력 검사와 취소(`InputReader`), 데이터 관리(`CourseManager`), 계산(`GpaCalculator`), 파일 처리(`FileManager`)를 각각 다른 클래스가 맡습니다. 데이터·계산·파일 클래스는 화면에 아무것도 출력하지 않고, 결과나 오류 목록만 돌려줍니다.
 
-## 7. 수업에서 배운 내용의 적용
-
-| 개념 | 적용한 곳 |
-|---|---|
-| 클래스·생성자·접근 지정자 | 모든 필드는 `private` + getter/setter. `GraduationRequirement`의 기본 생성자가 `this(130, 72, 36)` 호출 |
-| `static`, `final` 상수 | `GradeTable`의 변환표와 메소드, `TimeSlot.MAX_PERIOD`, 입력 검사용 `isValid…()` 메소드 |
-| 상속·`super()` | `Course` → `MajorCourse`, `GeneralCourse` |
-| 추상 클래스·추상 메소드 | `Course`의 `getCategory()`, `getDetail()` |
-| **다형성** | `Course` 변수 하나로 전공·교양 과목을 함께 다루고, `toString()`·`toFileString()`은 같은 코드로 과목 종류에 맞는 결과를 냄 |
-| 업캐스팅·`instanceof`·다운캐스팅 | 등록 시 `Course course = new MajorCourse(…)`, 세부 구분 수정 시 실제 종류를 확인하고 하위 클래스로 변환 |
-| 인터페이스 | `Savable`을 `Course`와 `GraduationRequirement`가 구현 → 서로 다른 객체를 같은 규격으로 저장 |
-| 메소드 오버로딩 | `GpaCalculator.getEarnedCredit(list)` / `getEarnedCredit(list, 구분)` |
-| `Object` 메소드 오버라이딩 | `Course`, `TimeSlot`, `GraduationRequirement`의 `toString()` |
-| 제네릭·컬렉션 | `HashMap<String, ArrayList<Course>>`(학기별 과목), `ArrayList`, `Iterator`, `Collections.sort()`(학기 정렬). 재수강은 `HashMap<과목명, Course>`에 학기 순으로 넣어 최근 기록이 덮어쓰게 해서 처리 |
-| 2차원 배열·문자 코드 | 시간표: `char[교시][요일]`에 과목 기호를 채워 격자로 출력. 기호는 `(char)('Ａ' + i)`처럼 문자 코드 계산으로 만듦 |
-| 문자열 처리 | `split()`, `StringTokenizer`(수업 시간 입력), `contains()`(검색), `trim()`, `toUpperCase()` |
-| Wrapper 클래스 | `Integer.parseInt()`, `Double.parseDouble()`, 평점이 없으면 `null`을 돌려주는 `Double` |
-| 예외 처리 | `NumberFormatException`(숫자 입력·파일 숫자), `IOException`(파일), `NoSuchElementException`(입력이 끊겼을 때 안내 후 종료), 잘못된 값은 `null`/`false`로 돌려주고 확인 후 안내 |
-| 사용자 정의 예외 | `InputCancelledException extends RuntimeException`: 어느 입력 칸에서든 `q`를 받으면 `InputReader`가 throw하고, `ConsoleUI`의 메뉴 반복문 한 곳에서 catch해서 메뉴로 돌아감 |
-| 파일 입출력 | `File.exists()`, `BufferedReader` + `InputStreamReader`, `OutputStreamWriter` (UTF-8 지정) |
-
-## 8. 데이터 파일 형식
+## 7. 데이터 파일 형식
 
 **courses.csv** (첫 줄은 제목)
 ```
@@ -357,11 +280,11 @@ classDiagram
 130,72,36
 ```
 
-## 9. 테스트
+## 8. 테스트
 
 정상 동작 18개, 오류·예외 처리 24개(입력 도중 취소·입력 끊김 포함), 파일 입출력 12개 항목을 테스트했고, 테스트와 코드 점검 중 발견한 문제 18개를 수정했습니다. 자세한 내용은 **[TEST.md](TEST.md)** 를 보세요.
 
-## 10. 개발 과정
+## 9. 개발 과정
 
 | 단계 | 내용 |
 |---|---|
