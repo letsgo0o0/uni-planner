@@ -78,6 +78,19 @@ public class GpaCalculator {
         return sum;
     }
 
+    // 학기별 취득 학점: 나중 학기에 재수강해서 누적에서 빠진 기록은 제외
+    // (그래서 학기별 취득 학점을 모두 더하면 누적 취득 학점과 같음)
+    public int getSemesterEarnedCredit(ArrayList<Course> list) {
+        ArrayList<Course> effective = getEffectiveCourses();
+        int sum = 0;
+        for (int i = 0; i < list.size(); i++) {
+            Course c = list.get(i);
+            if (GradeTable.isEarned(c.getGrade()) && effective.contains(c))
+                sum += c.getCredit();
+        }
+        return sum;
+    }
+
     // 구분("전공" 또는 "교양")별 취득 학점
     public int getEarnedCredit(ArrayList<Course> list, String category) {
         int sum = 0;

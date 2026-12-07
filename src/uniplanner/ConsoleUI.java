@@ -104,6 +104,7 @@ public class ConsoleUI {
 
         manager.addCourse(course);
         modified = true;
+        System.out.println(); // 완료 메시지를 눈에 띄게 한 줄 띄움
         System.out.println("등록 완료: " + course);
     }
 
@@ -199,8 +200,10 @@ public class ConsoleUI {
         if (course == null)
             return;
 
+        System.out.println(); // 과목 목록과 수정 내용을 구분하기 위해 한 줄 띄움
         System.out.println("선택한 과목: " + course);
         int choice = input.readInt("수정할 항목 (1.과목명 2.학점 3.성적 4.세부구분 5.수업시간 0.취소) >> ", 0, 5);
+        System.out.println();
         switch (choice) {
             case 1:
                 String name = readNewName(course.getSemester(), course);
@@ -241,6 +244,7 @@ public class ConsoleUI {
                 return;
         }
         modified = true;
+        System.out.println(); // 완료 메시지를 눈에 띄게 한 줄 띄움
         System.out.println("수정 완료: " + course);
     }
 
@@ -255,6 +259,7 @@ public class ConsoleUI {
         if (input.readYesNo("정말 삭제할까요? (y/n) >> ")) {
             manager.removeCourse(course);
             modified = true;
+            System.out.println(); // 완료 메시지를 눈에 띄게 한 줄 띄움
             System.out.println("'" + course.getName() + "' 과목을 삭제했습니다.");
         } else {
             System.out.println("삭제를 취소했습니다.");
@@ -344,7 +349,7 @@ public class ConsoleUI {
         for (int i = 0; i < semesters.size(); i++) {
             ArrayList<Course> list = manager.getCourses(semesters.get(i));
             String text = "  " + semesters.get(i) + " : 신청 " + gpa.getTotalCredit(list) + "학점, 취득 "
-                    + gpa.getEarnedCredit(list) + "학점, ";
+                    + gpa.getSemesterEarnedCredit(list) + "학점, ";
             if (gpa.getGpaCredit(list) == 0)
                 text += "평점 없음 (수강 중이거나 P/NP 과목만 있음)";
             else
@@ -362,7 +367,7 @@ public class ConsoleUI {
             System.out.println("  누적 평점 : " + GpaCalculator.round2(gpa.calcGpa(effective)) + " / 4.5");
         int retake = gpa.getRetakeCount();
         if (retake > 0)
-            System.out.println("  ※ 재수강한 과목 " + retake + "개는 가장 최근 성적만 누적에 반영했습니다.");
+            System.out.println("  ※ 재수강한 과목 " + retake + "개는 가장 최근 성적만 누적에 반영하고, 이전 학기의 취득 학점에서는 뺐습니다.");
     }
 
     // ===================== 7. 졸업 요건 확인 =====================
