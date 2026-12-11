@@ -75,7 +75,7 @@ uni-planner
 ├─ courses.csv                    과목 데이터 (샘플)
 ├─ requirement.txt                졸업 요건 데이터
 ├─ TEST.md                        테스트 기록
-├─ docs/                          발표자료(PDF), 실행 화면, 전체 테스트 로그
+├─ docs/                          발표자료(PDF), 실행 화면 캡처
 ├─ .project, .classpath, .settings/   Eclipse 프로젝트 설정 (Import할 때 사용)
 └─ .gitignore                     컴파일 결과(bin/)는 올리지 않음
 ```
@@ -316,4 +316,4 @@ C프로그래밍(2025-2, C+)을 2026-1에 재수강(A0)해서 누적에는 A0만
 | 엑셀로 저장한 CSV의 첫 줄을 읽지 못함 (보이지 않는 BOM 문자) | 파일을 읽을 때 BOM 문자를 제거 |
 | 입력이 끊기면 오류 메시지를 내며 멈춤 | 안내 후 정상 종료 |
 
-전체 테스트 54개, 수정 내역 19건, 실행 화면은 [TEST.md](TEST.md)에, 실제 실행 로그는 [docs/test_log.txt](docs/test_log.txt)에 있습니다.
+전체 테스트 54개와 수정 내역 19건, 주요 수정의 전후 비교 화면은 [TEST.md](TEST.md)에 있습니다.
